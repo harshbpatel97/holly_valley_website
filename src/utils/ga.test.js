@@ -1,5 +1,6 @@
 import {
   isGaDebugMode,
+  pageDetailsWithoutToken,
   track,
   trackSync,
   trackChatbotOpen,
@@ -19,7 +20,7 @@ describe('Google Analytics (GA4) Dispatcher', () => {
 
   beforeEach(() => {
     window.dataLayer = [];
-    window.gtag = jest.fn();
+    window.gtag = vi.fn();
     delete window.__GA_DEBUG__;
   });
 

@@ -23,13 +23,6 @@ permissions:
 jobs:
   build-deploy:
     runs-on: ubuntu-latest
-    env:
-      REACT_APP_GA_ID: ${{ secrets.REACT_APP_GA_ID }}
-      REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID: ${{ secrets.REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID }}
-      REACT_APP_GOOGLE_DRIVE_API_KEY: ${{ secrets.REACT_APP_GOOGLE_DRIVE_API_KEY }}
-      REACT_APP_SIGNAGE_SLIDE_DURATION_MS: ${{ secrets.REACT_APP_SIGNAGE_SLIDE_DURATION_MS || '10000' }}
-      REACT_APP_GOOGLE_DRIVE_FETCH_INTERVAL_DAYS: ${{ secrets.REACT_APP_GOOGLE_DRIVE_FETCH_INTERVAL_DAYS || '1' }}
-      REACT_APP_SIGNAGE_TOKEN: ${{ secrets.REACT_APP_SIGNAGE_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -85,23 +78,22 @@ jobs:
 
       - name: Install dependencies
         if: github.event_name != 'schedule' || steps.check-interval.outputs.should_deploy == 'true'
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Generate all images from Google Drive master folder
         if: github.event_name != 'schedule' || steps.check-interval.outputs.should_deploy == 'true'
         env:
-          REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID: ${{ secrets.REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID }}
-          REACT_APP_GOOGLE_DRIVE_API_KEY: ${{ secrets.REACT_APP_GOOGLE_DRIVE_API_KEY }}
+          # Build-time only: this is the one step that may see the Drive key
           GOOGLE_DRIVE_MASTER_FOLDER_ID: ${{ secrets.REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID }}
           GOOGLE_DRIVE_API_KEY: ${{ secrets.REACT_APP_GOOGLE_DRIVE_API_KEY }}
         run: |
-          if [ -z "$REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID" ] || [ -z "$REACT_APP_GOOGLE_DRIVE_API_KEY" ]; then
+          if [ -z "$GOOGLE_DRIVE_MASTER_FOLDER_ID" ] || [ -z "$GOOGLE_DRIVE_API_KEY" ]; then
             echo "Warning: Google Drive master folder secrets are not set - skipping image update"
             echo "Images will use existing JSON files in public/api/ if available"
             exit 0
           fi
           echo "Fetching latest images from Google Drive master folder..."
-          echo "Master folder ID: $REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID"
+          echo "Master folder ID: $GOOGLE_DRIVE_MASTER_FOLDER_ID"
           npm run generate-all-images-gdrive
           echo "✓ Successfully updated all images from Google Drive master folder"
 
@@ -110,11 +102,10 @@ jobs:
         run: npm run build
         env:
           REACT_APP_GA_ID: ${{ secrets.REACT_APP_GA_ID }}
-          REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID: ${{ secrets.REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID }}
-          REACT_APP_GOOGLE_DRIVE_API_KEY: ${{ secrets.REACT_APP_GOOGLE_DRIVE_API_KEY }}
           REACT_APP_SIGNAGE_SLIDE_DURATION_MS: ${{ secrets.REACT_APP_SIGNAGE_SLIDE_DURATION_MS || '10000' }}
           REACT_APP_GOOGLE_DRIVE_FETCH_INTERVAL_DAYS: ${{ secrets.REACT_APP_GOOGLE_DRIVE_FETCH_INTERVAL_DAYS || '1' }}
-          REACT_APP_SIGNAGE_TOKEN: ${{ secrets.REACT_APP_SIGNAGE_TOKEN }}
+          # Only a hash of this is published (see vite.config.mjs)
+          SIGNAGE_TOKEN: ${{ secrets.REACT_APP_SIGNAGE_TOKEN }}
           REACT_APP_CHAT_API_URL: ${{ secrets.REACT_APP_CHAT_API_URL || 'https://chatbot.hollyvalley-cstore.workers.dev' }}
 
       - name: Deploy to GitHub Pages

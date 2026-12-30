@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Image, Spinner, Box } from '@chakra-ui/react';
 import { queueImageLoad } from '../utils/imageThrottle';
+import { normalizeGoogleDriveImageUrl } from '../utils/googleDriveImages';
 
 /**
  * Throttled Image Component
@@ -62,7 +63,6 @@ const ThrottledImage = ({
       }
 
       // Import and normalize the URL to ensure it's in thumbnail format
-      const { normalizeGoogleDriveImageUrl } = await import('../utils/googleDriveImages');
       const normalizedUrl = normalizeGoogleDriveImageUrl(imageUrl);
       
       // Queue the actual load operation - this ensures only one image loads at a time
@@ -178,7 +178,6 @@ const ThrottledImage = ({
       onError={(e) => {
         // If error and URL is googleusercontent, try converting to thumbnail format
         if (imageSrc && imageSrc.includes('googleusercontent.com')) {
-          const { normalizeGoogleDriveImageUrl } = require('../utils/googleDriveImages');
           const thumbnailUrl = normalizeGoogleDriveImageUrl(imageSrc);
           if (thumbnailUrl !== imageSrc) {
             setImageSrc(thumbnailUrl);

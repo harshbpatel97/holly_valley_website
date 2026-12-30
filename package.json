@@ -8,27 +8,29 @@
     "@chakra-ui/react": "^2.10.9",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@testing-library/dom": "^10.4.0",
-    "@testing-library/jest-dom": "^6.6.3",
-    "@testing-library/react": "^16.3.0",
-    "@testing-library/user-event": "^13.5.0",
     "express": "^5.1.0",
     "framer-motion": "^12.23.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.3",
-    "react-scripts": "5.0.1",
     "web-vitals": "^2.1.4"
   },
   "devDependencies": {
-    "gh-pages": "^6.3.0"
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^13.5.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "gh-pages": "^6.3.0",
+    "jsdom": "^31.3.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   },
   "scripts": {
-    "start": "react-scripts start",
+    "start": "vite",
     "server-gdrive": "node server-google-drive.js",
-    "build": "npm run generate-images && react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject",
+    "build": "npm run generate-images && vite build && node scripts/checkBuildForSecrets.js",
+    "test": "vitest run",
     "sync-images": "node scripts/syncImages.js",
     "generate-images": "node scripts/generateImageList.js",
     "generate-signage-images-gdrive": "node scripts/generateSignageImagesGoogleDrive.js",
@@ -38,24 +40,8 @@
     "prebuild": "npm run sync-images",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d build",
-    "deploy-worker": "npx wrangler deploy"
+    "deploy-worker": "npx wrangler deploy",
+    "preview": "vite preview"
   },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
-  }
+  "type": "commonjs"
 }

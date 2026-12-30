@@ -96,15 +96,16 @@ Create a `.env` file in the root directory to configure environment variables:
 # Google Analytics ID (optional)
 REACT_APP_GA_ID=
 
-# Google Drive API Key (required for all image features)
+# Google Drive API Key (used only by the image scripts, never published)
+# Do not give it a REACT_APP_ name
 # Get your API key from: https://console.cloud.google.com/
 # Enable "Drive API" and create an API key
-REACT_APP_GOOGLE_DRIVE_API_KEY=your-api-key-here
+GOOGLE_DRIVE_API_KEY=your-api-key-here
 
 # Google Drive Master Folder (Recommended - Simplest Setup)
 # Create one master folder with subfolders for each category
 # Get master folder ID from URL: https://drive.google.com/drive/folders/FOLDER_ID
-REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID=your-master-folder-id
+GOOGLE_DRIVE_MASTER_FOLDER_ID=your-master-folder-id
 
 # Optional: Individual Folder IDs (Alternative to master folder)
 # If not using master folder, you can set individual folder IDs for each category:
@@ -119,15 +120,20 @@ REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID=your-master-folder-id
 # Digital Signage Configuration
 REACT_APP_SIGNAGE_SLIDE_DURATION_MS=10000
 REACT_APP_GOOGLE_DRIVE_FETCH_INTERVAL_DAYS=7
-REACT_APP_SIGNAGE_TOKEN=your-secret-token-here
+# Use a long random value (e.g. `openssl rand -hex 32`). Only its SHA-256 hash is published.
+SIGNAGE_TOKEN=your-secret-token-here
 
 # AI Store Assistant (Optional - $0 Cost)
 # Connects the frontend to your free Cloudflare Worker / Gemini proxy
 REACT_APP_CHAT_API_URL=https://chatbot.hollyvalley-cstore.workers.dev
 
-# Optional: Direct Gemini API key for local sandbox testing
+# Optional: Direct Gemini API key for local sandbox testing (`npm start` only, ignored by builds)
 # REACT_APP_GEMINI_API_KEY=your-gemini-key-here
 ```
+
+**Public settings:** only the variables listed in `PUBLIC_VARS` in `vite.config.mjs` are copied into the site, where any visitor can read them. Never add a key, token or password to that list. `npm run build` fails if it finds a known secret in the output.
+
+**Images:** the site reads the lists in `public/api`. After changing images in Google Drive, run `npm run generate-all-images-gdrive` locally, or redeploy.
 
 **Note**: Make sure to add `.env` to `.gitignore` to protect sensitive information. See [`docs/AI_CHATBOT_SETUP.md`](docs/AI_CHATBOT_SETUP.md) for full chatbot architecture.
 
@@ -227,8 +233,8 @@ All images are now managed through Google Drive, eliminating the need to store i
 5. **Set Environment Variables:**
    - Add to your `.env` file:
      ```env
-     REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID=1ABC123XYZ
-     REACT_APP_GOOGLE_DRIVE_API_KEY=your-api-key
+     GOOGLE_DRIVE_MASTER_FOLDER_ID=1ABC123XYZ
+     GOOGLE_DRIVE_API_KEY=your-api-key
      ```
    - That's it! The system will automatically find all subfolders by name
 
@@ -340,7 +346,7 @@ The website includes a digital signage feature accessible at `/signage` path, de
 
 2. **Set Environment Variable:**
    ```env
-   REACT_APP_GOOGLE_DRIVE_API_KEY=your-api-key
+   GOOGLE_DRIVE_API_KEY=your-api-key
    ```
    
 3. **Optionally Configure Settings:**
@@ -384,8 +390,8 @@ See `docs/DEPLOYMENT.md` for detailed deployment and GitHub Actions setup instru
 ### Troubleshooting
 
 If images don't load:
-1. Check that `REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID` is set correctly in your `.env` file
-2. Ensure `REACT_APP_GOOGLE_DRIVE_API_KEY` is set and valid
+1. Check that `GOOGLE_DRIVE_MASTER_FOLDER_ID` is set correctly in your `.env` file
+2. Ensure `GOOGLE_DRIVE_API_KEY` is set and valid, then run `npm run generate-all-images-gdrive`
 3. Verify the master folder contains a "Signage" subfolder with images
 4. Ensure images are accessible (folder shared publicly)
 5. Check browser console for detailed error messages

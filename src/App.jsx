@@ -13,6 +13,8 @@ import SignageAccessDenied from './components/SignageAccessDenied';
 import GoogleAnalytics from './components/GoogleAnalytics';
 import ColorModeSync from './components/ColorModeSync';
 import ChatWidget from './components/ChatBot/ChatWidget';
+import { pageDetailsWithoutToken } from './utils/ga';
+import { isValidSignageToken } from './utils/signageToken';
 import './App.css';
 
 // Signage route component with token authentication
@@ -21,17 +23,30 @@ function SignageRoute() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const token = searchParams.get('token');
-  const requiredToken = process.env.REACT_APP_SIGNAGE_TOKEN;
+  const requiredHash = process.env.SIGNAGE_TOKEN_SHA256;
+  // null while the token is being checked
+  const [isValidToken, setIsValidToken] = useState(null);
   const measurementId = process.env.REACT_APP_GA_ID;
 
   useEffect(() => {
-    if (!measurementId || !window.gtag) return;
+    let isCurrent = true;
+    isValidSignageToken(token, requiredHash).then((valid) => {
+      if (isCurrent) setIsValidToken(valid);
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [token, requiredHash]);
+
+  useEffect(() => {
+    if (!measurementId || !window.gtag || isValidToken === null) return;
 
     const trackSignageAccess = async () => {
       // Track page view for signage page
       const pagePath = location.pathname + location.search + location.hash;
       window.gtag('config', measurementId, {
         page_path: pagePath,
+        ...pageDetailsWithoutToken(),
       });
 
       // Get IP address
@@ -46,13 +61,12 @@ function SignageRoute() {
 
       // Track signage access attempt
       const hasToken = !!token;
-      const isValidToken = token && token === requiredToken;
 
       const baseParams = {
         ...(ipAddress && { ip_address: ipAddress }),
       };
 
-      if (!requiredToken) {
+      if (!requiredHash) {
         // No token configured - track open access
         window.gtag('event', 'signage_access_granted', {
           event_category: 'Security',
@@ -87,10 +101,10 @@ function SignageRoute() {
     };
 
     trackSignageAccess();
-  }, [location.pathname, location.search, location.hash, measurementId, token, requiredToken]);
+  }, [location.pathname, location.search, location.hash, measurementId, token, requiredHash, isValidToken]);
 
   // If no token is configured, allow access (for development/fallback)
-  if (!requiredToken) {
+  if (!requiredHash) {
     return (
       <>
         <ColorModeSync />
@@ -99,8 +113,12 @@ function SignageRoute() {
     );
   }
 
+  if (isValidToken === null) {
+    return null;
+  }
+
   // Check if token is provided and matches
-  if (!token || token !== requiredToken) {
+  if (!isValidToken) {
     return <SignageAccessDenied tokenProvided={!!token} />;
   }
 

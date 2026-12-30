@@ -29,6 +29,27 @@ export const isGaDebugMode = () => {
 };
 
 /**
+ * Page details for GA with the signage token removed.
+ * Returns {} when there is no token, so GA keeps its normal behaviour.
+ */
+export const pageDetailsWithoutToken = (href = window.location.href, referrer = document.referrer) => {
+  const strip = (address) => {
+    const url = new URL(address);
+    url.searchParams.delete('token');
+    return url;
+  };
+  const hasToken = (address) => /[?&]token=/.test(address);
+  const details = {};
+  if (hasToken(href)) {
+    const url = strip(href);
+    details.page_location = url.href;
+    details.page_path = url.pathname + url.search + url.hash;
+  }
+  if (hasToken(referrer)) details.page_referrer = strip(referrer).href;
+  return details;
+};
+
+/**
  * Core GA4 Event Tracking function
  * @param {string} eventName - GA4 event name (letters, numbers, underscores)
  * @param {Object} params - Event parameters
