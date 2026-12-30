@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Box, Spinner, Text, VStack, HStack, useColorMode, useColorModeValue, IconButton } from '@chakra-ui/react';
 import { SunIcon, MoonIcon } from '@chakra-ui/icons';
 import './Signage.css';
+import { fetchImageList } from '../utils/googleDriveImages';
 
 const ActiveImageWithThrottle = ({ imageUrl, index, currentIndex, lastImageLoadTime, setLastImageLoadTime, onLoad, onError }) => {
   const [shouldLoad, setShouldLoad] = useState(false);
@@ -290,10 +291,6 @@ const Signage = () => {
   const footerTextColor = useColorModeValue('#4a5568', '#cbd5e0');
   const footerLinkColor = useColorModeValue('#718096', '#a0aec0');
 
-  // Use Google Drive master folder approach
-  const MASTER_FOLDER_ID = process.env.REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID;
-  const SIGNAGE_FOLDER_ID = process.env.REACT_APP_SIGNAGE_FOLDER_ID;
-  const SIGNAGE_SUBFOLDER_NAME = 'Signage';
   const slideDuration = parseInt(process.env.REACT_APP_SIGNAGE_SLIDE_DURATION_MS || '10000', 10);
   // Convert days to milliseconds: 1 day = 24 * 60 * 60 * 1000 = 86400000 ms
   const refreshIntervalDays = parseInt(process.env.REACT_APP_GOOGLE_DRIVE_FETCH_INTERVAL_DAYS || '1', 10);
@@ -304,83 +301,34 @@ const Signage = () => {
     let isMounted = true;
 
     const loadSignageImages = async () => {
-      // Try Google Drive master folder approach first (preferred)
-      if (MASTER_FOLDER_ID || SIGNAGE_FOLDER_ID) {
-        try {
-          const { fetchImagesFromGoogleDriveFolder, findSubfolderByName } = await import('../utils/googleDriveImages');
-          const hasApiKey = process.env.REACT_APP_GOOGLE_DRIVE_API_KEY && process.env.REACT_APP_GOOGLE_DRIVE_API_KEY.trim() !== '';
-          
-          if (!hasApiKey) {
-            if (isMounted) {
-              setError('Google Drive API key is missing. Please set REACT_APP_GOOGLE_DRIVE_API_KEY in your .env file and restart the development server.');
-              setLoading(false);
-            }
-            return;
-          }
-
-          let folderId = SIGNAGE_FOLDER_ID;
-          
-          // If no direct folder ID, try to find subfolder in master folder
-          if (!folderId && MASTER_FOLDER_ID) {
-            try {
-              folderId = await findSubfolderByName(MASTER_FOLDER_ID, SIGNAGE_SUBFOLDER_NAME);
-            } catch (err) {
-              console.error('Failed to find signage subfolder:', err);
-              if (isMounted) {
-                setError(err.message);
-                setLoading(false);
-              }
-              return;
-            }
-          }
-
-          if (folderId) {
-            try {
-              const driveImages = await fetchImagesFromGoogleDriveFolder(folderId);
-              const imageUrls = driveImages.map(img => img.url);
-              if (isMounted) {
-                if (imageUrls.length > 0) {
-                  setImages(imageUrls);
-                  setCurrentIndex(0);
-                  setLoading(false);
-                  
-                  // Set up refresh interval for Google Drive
-                  refreshTimer = setInterval(async () => {
-                    try {
-                      const refreshedImages = await fetchImagesFromGoogleDriveFolder(folderId);
-                      const refreshedUrls = refreshedImages.map(img => img.url);
-                      if (refreshedUrls.length > 0 && isMounted) {
-                        setImages(refreshedUrls);
-                      }
-                    } catch (err) {
-                      console.error('Error refreshing signage images:', err);
-                    }
-                  }, refreshInterval);
-                } else {
-                  setError('No images found in Signage folder.');
-                  setLoading(false);
-                }
-              }
-              return;
-            } catch (err) {
-              console.error('Failed to fetch signage images from Google Drive:', err);
-              if (isMounted) {
-                setError(err.message);
-                setLoading(false);
-              }
-              return;
-            }
-          }
-        } catch (err) {
-          console.error('Error loading Google Drive utilities:', err);
-          // Fall through to try JSON file approach
+      try {
+        const imageUrls = (await fetchImageList('signage-images.json')).map(img => img.url);
+        if (!isMounted) return;
+        if (imageUrls.length > 0) {
+          setImages(imageUrls);
+          setCurrentIndex(0);
+        } else {
+          setError('No signage images found.');
         }
+      } catch (err) {
+        console.error('Failed to load signage images:', err);
+        if (isMounted) setError(err.message);
+      } finally {
+        if (isMounted) setLoading(false);
       }
 
-      // No fallback - require Google Drive configuration
       if (isMounted) {
-        setError('Google Drive configuration not found. Please set REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID (recommended) or REACT_APP_SIGNAGE_FOLDER_ID environment variable.');
-        setLoading(false);
+        refreshTimer = setInterval(async () => {
+          try {
+            const refreshedUrls = (await fetchImageList('signage-images.json')).map(img => img.url);
+            if (refreshedUrls.length > 0 && isMounted) {
+              setImages(refreshedUrls);
+              setError(null);
+            }
+          } catch (err) {
+            console.error('Error refreshing signage images:', err);
+          }
+        }, refreshInterval);
       }
     };
 
@@ -392,7 +340,7 @@ const Signage = () => {
         clearInterval(refreshTimer);
       }
     };
-  }, [MASTER_FOLDER_ID, SIGNAGE_FOLDER_ID, refreshInterval]);
+  }, [refreshInterval]);
 
   useEffect(() => {
     // Disable scrolling on body when signage is active
@@ -467,7 +415,7 @@ const Signage = () => {
           <Text fontSize="2xl" mb={4} color="red.400">Error</Text>
           <Text fontSize="lg">{error}</Text>
           <Text fontSize="sm" mt={4} color="gray.400">
-            Please configure REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID (recommended) or REACT_APP_SIGNAGE_FOLDER_ID environment variable.
+            The slide list is generated from Google Drive when the site is built.
           </Text>
         </Box>
       </Box>
@@ -612,29 +560,16 @@ const Signage = () => {
                     if (img && img.src && (img.src.includes('googleusercontent.com') || img.src.includes('drive.google.com'))) {
                       errorCountRef.current += 1;
                       
-                      // If multiple errors detected (likely expired URLs), trigger refresh from Google Drive
+                      // If multiple errors detected (likely expired URLs), reload the slide list
                       if (errorCountRef.current >= 3) {
                         setTimeout(() => {
-                          // Reload images from Google Drive to get fresh URLs
+                          // The list may have been regenerated since this page was opened
                           const reloadImages = async () => {
                             try {
-                              const { fetchImagesFromGoogleDriveFolder, findSubfolderByName } = await import('../utils/googleDriveImages');
-                              const hasApiKey = process.env.REACT_APP_GOOGLE_DRIVE_API_KEY && process.env.REACT_APP_GOOGLE_DRIVE_API_KEY.trim() !== '';
-                              
-                              if (hasApiKey) {
-                                let folderId = SIGNAGE_FOLDER_ID;
-                                if (!folderId && MASTER_FOLDER_ID) {
-                                  folderId = await findSubfolderByName(MASTER_FOLDER_ID, SIGNAGE_SUBFOLDER_NAME);
-                                }
-                                
-                                if (folderId) {
-                                  const driveImages = await fetchImagesFromGoogleDriveFolder(folderId);
-                                  const imageUrls = driveImages.map(img => img.url);
-                                  if (imageUrls.length > 0) {
-                                    setImages(imageUrls);
-                                    errorCountRef.current = 0; // Reset error count
-                                  }
-                                }
+                              const imageUrls = (await fetchImageList('signage-images.json')).map(img => img.url);
+                              if (imageUrls.length > 0) {
+                                setImages(imageUrls);
+                                errorCountRef.current = 0; // Reset error count
                               }
                             } catch (err) {
                               console.error('Error reloading images:', err);

@@ -5,7 +5,7 @@ import './index.css';
 import App from './App';
 import theme from './theme';
 import reportWebVitals from './reportWebVitals';
-import { isGaDebugMode } from './utils/ga';
+import { isGaDebugMode, pageDetailsWithoutToken } from './utils/ga';
 
 // Google Analytics runtime injection
 const GA_ID = process.env.REACT_APP_GA_ID;
@@ -27,6 +27,7 @@ if (typeof window !== 'undefined') {
     window.gtag('js', new Date());
     window.gtag('config', GA_ID, {
       send_page_view: true,
+      ...pageDetailsWithoutToken(),
       ...(isGaDebugMode() ? { debug_mode: true } : {}),
     });
   }

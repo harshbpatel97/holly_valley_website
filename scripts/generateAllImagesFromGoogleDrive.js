@@ -29,12 +29,8 @@ const fs = require('fs');
 const path = require('path');
 
 // Load environment variables from .env file if it exists
-try {
-  if (fs.existsSync('.env')) {
-    require('dotenv').config();
-  }
-} catch (e) {
-  // dotenv not available, continue without it - use environment variables directly
+if (fs.existsSync('.env')) {
+  process.loadEnvFile('.env');
 }
 
 // Check for API key in both React app format and script format
@@ -48,9 +44,7 @@ if (!apiKey) {
   console.log('3. Enable "Drive API"');
   console.log('4. Go to "Credentials" → Create API Key');
   console.log('\nSet one of these in your .env file:');
-  console.log('  REACT_APP_GOOGLE_DRIVE_API_KEY=your-api-key (recommended for React apps)');
-  console.log('  OR');
-  console.log('  GOOGLE_DRIVE_API_KEY=your-api-key (alternative)');
+  console.log('  GOOGLE_DRIVE_API_KEY=your-api-key');
   process.exit(1);
 }
 

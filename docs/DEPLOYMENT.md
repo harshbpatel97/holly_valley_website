@@ -15,9 +15,9 @@ Complete guide for deploying the Holly Valley website to GitHub Pages with autom
 Go to **Settings** → **Secrets and variables** → **Actions** → **New repository secret**
 
 **Required for Signage:**
-- `GOOGLE_DRIVE_FOLDER_ID` - Your Google Drive folder ID from the URL
-- `GOOGLE_DRIVE_API_KEY` - Your Google Drive API key
-- `REACT_APP_SIGNAGE_TOKEN` - Secret token for accessing the signage page (e.g., `your-secret-token-123`)
+- `REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID` - Your Google Drive folder ID from the URL
+- `REACT_APP_GOOGLE_DRIVE_API_KEY` - Your Google Drive API key
+- `REACT_APP_SIGNAGE_TOKEN` - Secret token for accessing the signage page (a long random value, e.g. from `openssl rand -hex 32`). Only its hash is published
 
 **Optional (AI Chatbot & Cloudflare Automated Deployments):**
 - `REACT_APP_CHAT_API_URL` - Cloudflare Worker URL (e.g., `https://chatbot.hollyvalley-cstore.workers.dev`)
@@ -52,7 +52,7 @@ Every push to `master` branch automatically:
 
 **Workflow:** `.github/workflows/deploy.yml`
 
-**Note:** If Google Drive secrets (`GOOGLE_DRIVE_FOLDER_ID` and `GOOGLE_DRIVE_API_KEY`) are not set, the workflow will skip image fetching and use the existing `public/api/signage-images.json` file if available.
+**Note:** If Google Drive secrets (`REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID` and `REACT_APP_GOOGLE_DRIVE_API_KEY`) are not set, the workflow will skip image fetching and use the existing `public/api/signage-images.json` file if available.
 
 ### Automatic Scheduled Updates
 
@@ -114,17 +114,18 @@ The deploy workflow also runs on a **daily schedule** (2 AM UTC) to check if a d
    - Go to **APIs & Services** → **Credentials**
    - Click **Create Credentials** → **API Key**
    - Copy the API key
-   - (Optional) Click on the key → **Restrict key** → **Google Drive API** → **Save**
+   - Click on the key → **Restrict key** → **Google Drive API** → **Save**
+   - Leave the website (HTTP referrer) restriction off: the key is used by GitHub Actions, not by the website
 
 ### Adding Secrets to GitHub
 
 1. Go to your repository on GitHub
 2. **Settings** → **Secrets and variables** → **Actions**
 3. Click **New repository secret**
-4. Name: `GOOGLE_DRIVE_FOLDER_ID`
+4. Name: `REACT_APP_GOOGLE_DRIVE_MASTER_FOLDER_ID`
 5. Value: Your folder ID
 6. Click **Add secret**
-7. Repeat for `GOOGLE_DRIVE_API_KEY`
+7. Repeat for `REACT_APP_GOOGLE_DRIVE_API_KEY`
 8. Repeat for `REACT_APP_SIGNAGE_TOKEN` (create a strong, random token for security)
 
 ## Testing Before Deploy
